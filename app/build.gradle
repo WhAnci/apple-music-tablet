@@ -2,6 +2,13 @@ plugins {
     id 'com.android.application'
 }
 
+// Release signing values live in keystore.properties, which is never committed.
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
 android {
     namespace 'com.applemusic.tablet'
     compileSdk 34
@@ -16,10 +23,12 @@ android {
 
     signingConfigs {
         release {
-            storeFile file("${rootProject.projectDir}/app-release.jks")
-            storePassword "applemusic123"
-            keyAlias "apple-music"
-            keyPassword "applemusic123"
+            if (keystorePropsFile.exists()) {
+                storeFile rootProject.file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
         }
     }
 
@@ -27,7 +36,9 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.release
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 
